@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elektrik proje takip</title>
+<meta name="claude:search" content="Elektrik projelerini takip etmek için Türkçe bir uygulama. Kullanıcı proje açar, iş adımlarını işaretler, ilerleme ve gecikmeleri izler, hazır katalogdan malzeme keşfi çıkarıp TL toplamını görür. Taş rengi zemin, beyaz paneller, tuğla kırmızısı vurgu ve çizgili tablolarla sade bir planlama ofisi görünümünde. Proje yönetimi, keşif listesi, iş takip panosu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakin, işe odaklı bir şantiye/proje ofisi defteri.
+   IDEA: elektrik proje dosyası: projenin künyesi, iş programı ve keşif cetveli.
+   PICTURE: özet panosunda ilerleme çubuklu, çizgili büyük proje tablosu.
+   COLOUR and TYPE: taş zemin, siyah mürekkep, tuğla vurgu, beyaz paneller; Schibsted Grotesk.
+   LAYOUT: üstte sekmeler, altta tek sütun paneller; telefonda tablolar karta döner. */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#ece8e2);--panel:light-dark(#fff,#211e1b);--line:light-dark(#d6d1c9,#38332e);--mute:light-dark(#6b645b,#a39b90);--acc:#c8371e;--ok:light-dark(#2f6b3a,#7fc28a);--warn:light-dark(#9a5b00,#e0a64a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--ink);color:var(--bg);padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+header b{font-size:20px;display:flex;gap:8px;align-items:center}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav button{background:none;border:0;color:inherit;font:inherit;padding:10px 14px;min-height:44px;border-radius:6px;cursor:pointer;opacity:.75}
+nav button.on{opacity:1;background:var(--acc);color:#fff}
+main{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+h2{font-size:20px;margin:0 0 12px}
+.sub{color:var(--mute);margin:0 0 22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi span{display:block;color:var(--mute);font-size:14px}.kpi strong{font-size:clamp(24px,3vw,32px);white-space:nowrap}
+.kpi.red strong{color:var(--acc)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:18px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;min-width:70px}.bar i{display:block;height:100%;background:var(--acc)}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);white-space:nowrap}
+.tag.Tamamlandı{color:var(--ok);border-color:currentColor}.tag.Devam{color:var(--acc);border-color:currentColor}.tag.late{background:var(--acc);color:#fff;border-color:var(--acc)}
+.late-t{color:var(--acc);font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.row .grow{flex:1 1 200px}
+input,select,textarea{font:inherit;font-size:16px;padding:9px 10px;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);width:100%}
+textarea{min-height:70px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.b{font:inherit;min-height:44px;padding:9px 16px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;white-space:nowrap}
+button.b.s{background:none;color:var(--ink)}button.b.r{background:var(--acc);border-color:var(--acc);color:#fff}
+button.x{background:none;border:0;color:var(--mute);font-size:20px;min-width:44px;min-height:44px;cursor:pointer}button.x:hover{color:var(--acc)}
+input.q{width:90px;text-align:right}input.p{width:110px;text-align:right}
+.chk{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+.done td.t{text-decoration:line-through;color:var(--mute)}
+.empty{color:var(--mute);padding:24px 0;text-align:center}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px 18px;margin:0}.meta dt{font-size:13px;color:var(--mute)}.meta dd{margin:0}
+.tot{display:flex;justify-content:flex-end;gap:18px;font-size:18px;padding-top:12px}.tot strong{white-space:nowrap}
+.mask{position:fixed;inset:0;background:rgb(0 0 0/.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.dlg{background:var(--panel);border-radius:12px;padding:20px;width:min(560px,100%);max-height:90vh;overflow:auto}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.form label{font-size:14px;color:var(--mute);display:grid;gap:4px}.form .w{grid-column:1/-1}
+.acts{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td.n{text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <b><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#c8371e"/></svg>Elektrik Proje Takip</b>
+  <nav id="nav">
+    <button data-v="ozet">Özet</button>
+    <button data-v="projeler">Projeler</button>
+    <button data-v="katalog">Malzeme Kataloğu</button>
+  </nav>
+</header>
+<main id="app"></main>
+<div id="modal"></div>
+<script>
+{
+const KEY='elektrikProjeTakip.v1';
+const DURUMLAR=['Teklif','Planlandı','Devam Ediyor','Beklemede','Tamamlandı','İptal'];
+const TURLER=['İç Tesisat','Pano','Aydınlatma','Zayıf Akım','Otomasyon / SCADA','GES (Güneş Enerjisi)','Topraklama / Paratoner','Trafo / OG','Diğer'];
+const SABLON={
+ 'İç Tesisat':['Keşif ve ölçüm','Proje çizimi ve onay','Boru/kanal döşeme','Kablo çekimi','Priz-anahtar montajı','Pano bağlantıları','Ölçüm ve test (izolasyon, topraklama)','Teslim'],
+ 'Pano':['Tek hat şeması','Malzeme temini','Pano montajı','Kablaj','Etiketleme','Fonksiyon testi','Sahada bağlantı','Teslim'],
+ 'Aydınlatma':['Aydınlatma hesabı','Armatür seçimi','Linye çekimi','Armatür montajı','Test ve ayar','Teslim'],
+ 'Zayıf Akım':['Keşif','Kablo altyapısı','Cihaz montajı (kamera, yangın, data)','Programlama','Test','Teslim'],
+ 'Otomasyon / SCADA':['I/O listesi','DDC/PLC pano imalatı','Saha cihazları montajı (sensör, vana)','Haberleşme altyapısı','Yazılım ve SCADA ekranları','Devreye alma','Eğitim ve teslim'],
+ 'GES (Güneş Enerjisi)':['Saha etüdü','Proje ve başvuru','Konstrüksiyon montajı','Panel montajı','İnverter ve AC/DC bağlantı','Kabul ve devreye alma'],
+ 'Topraklama / Paratoner':['Toprak özgül direnç ölçümü','Topraklama tesisi','Paratoner montajı','Ölçüm ve rapor'],
+ 'Trafo / OG':['Proje onayı','İnşaat işleri','Trafo ve hücre montajı','Kablo başlıkları','Testler','Kabul'],
+ 'Diğer':['Keşif','Uygulama','Test','Teslim']};
+const KATALOG=[
+ ['Kablo','NYM 3x1,5 mm² kablo','m',18.5],['Kablo','NYM 3x2,5 mm² kablo','m',27],['Kablo','NYM 5x6 mm² kablo','m',105],['Kablo','NYY 4x10 mm² kablo','m',190],['Kablo','H07V-K 1x2,5 mm² (çok telli)','m',9.5],['Kablo','CAT6 data kablosu','m',14],
+ ['Boru / Kanal','Spiral boru Ø16','m',4.2],['Boru / Kanal','Spiral boru Ø20','m',5.4],['Boru / Kanal','Kablo kanalı 40x40','m',38],['Boru / Kanal','Kablo tavası 100x60 (galvaniz)','m',165],
+ ['Kutu','Sıva altı buat','adet',6.5],['Kutu','Sıva altı ankastre kutu','adet',4.5],['Kutu','Sıva üstü buat IP55','adet',22],
+ ['Koruma','Otomatik sigorta B16 1P','adet',95],['Koruma','Otomatik sigorta C25 3P','adet',420],['Koruma','Kaçak akım rölesi 4P 40A 30mA','adet',1350],['Koruma','Parafudr Tip 2 4P','adet',1900],['Koruma','Kompakt şalter 3P 100A','adet',3800],
+ ['Pano','Sıva altı daire panosu 24 modül','adet',650],['Pano','Dağıtım panosu 600x800 IP65','adet',5200],['Pano','Ray klemens 2,5 mm²','adet',8],
+ ['Anahtar / Priz','Anahtar (tekli)','adet',65],['Anahtar / Priz','Komütatör anahtar','adet',85],['Anahtar / Priz','Topraklı priz','adet',70],['Anahtar / Priz','Etanj priz IP44','adet',140],
+ ['Aydınlatma','LED panel 60x60 40W','adet',520],['Aydınlatma','LED spot 7W','adet',95],['Aydınlatma','Acil aydınlatma armatürü','adet',380],['Aydınlatma','LED projektör 100W','adet',900],
+ ['Topraklama','Bakır topraklama çubuğu 1,5 m','adet',650],['Topraklama','Bakır iletken 50 mm²','m',420],
+ ['Otomasyon','Sıcaklık sensörü','adet',1450],['Otomasyon','Nem sensörü','adet',1250],['Otomasyon','Basınç sensörü 4-20 mA','adet',2600],['Otomasyon','Motorlu vana','adet',4800],['Otomasyon','Selenoid vana 220V AC','adet',950],['Otomasyon','DDC panel','adet',28000],['Otomasyon','I/O modülü','adet',6500],
+ ['İşçilik','Elektrik işçiliği (usta)','gün',2500],['İşçilik','Yardımcı işçilik','gün',1500]];
+
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tl=n=>new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',maximumFractionDigits:2}).format(n||0);
+const bugun=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const tarih=s=>s?s.split('-').reverse().join('.'):'–';
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+function ornekVeri(){
+  const katalog=KATALOG.map(([kategori,ad,birim,fiyat])=>({id:uid(),kategori,ad,birim,fiyat}));
+  const k=ad=>katalog.find(x=>x.ad===ad);
+  const mal=(ad,miktar)=>{const x=k(ad);return{id:uid(),katalogId:x.id,ad:x.ad,birim:x.birim,miktar,fiyat:x.fiyat}};
+  const gor=(tur,n,t0)=>SABLON[tur].map((ad,i)=>({id:uid(),ad,termin:addDays(t0+i*5),tamam:i<n}));
+  return{katalog,projeler:[
+   {id:uid(),ad:'Çamlık Sitesi B Blok iç tesisat',yer:'Kadıköy, İstanbul',tur:'İç Tesisat',durum:'Devam Ediyor',baslangic:addDays(-30),termin:addDays(20),aciklama:'12 daire, ortak alan aydınlatması dahil.',gorevler:gor('İç Tesisat',4,-30),malzemeler:[mal('NYM 3x2,5 mm² kablo',1200),mal('NYM 3x1,5 mm² kablo',900),mal('Spiral boru Ø20',1500),mal('Topraklı priz',96),mal('Anahtar (tekli)',60),mal('Sıva altı daire panosu 24 modül',12),mal('Elektrik işçiliği (usta)',40)]},
+   {id:uid(),ad:'Fabrika ana dağıtım panosu',yer:'OSB, Kocaeli',tur:'Pano',durum:'Devam Ediyor',baslangic:addDays(-25),termin:addDays(-3),aciklama:'',gorevler:gor('Pano',5,-25),malzemeler:[mal('Dağıtım panosu 600x800 IP65',2),mal('Kompakt şalter 3P 100A',4),mal('Otomatik sigorta C25 3P',18),mal('Parafudr Tip 2 4P',2)]},
+   {id:uid(),ad:'Otel kazan dairesi otomasyonu',yer:'Antalya',tur:'Otomasyon / SCADA',durum:'Planlandı',baslangic:addDays(7),termin:addDays(60),aciklama:'Sıcaklık, basınç izleme ve motorlu vana kontrolü.',gorevler:gor('Otomasyon / SCADA',0,7),malzemeler:[mal('DDC panel',1),mal('I/O modülü',3),mal('Sıcaklık sensörü',8),mal('Basınç sensörü 4-20 mA',4),mal('Motorlu vana',6)]},
+   {id:uid(),ad:'Çatı GES 50 kWp',yer:'Konya',tur:'GES (Güneş Enerjisi)',durum:'Teklif',baslangic:'',termin:addDays(90),aciklama:'',gorevler:[],malzemeler:[]},
+   {id:uid(),ad:'Okul acil aydınlatma yenileme',yer:'Çankaya, Ankara',tur:'Aydınlatma',durum:'Tamamlandı',baslangic:addDays(-70),termin:addDays(-40),aciklama:'',gorevler:gor('Aydınlatma',6,-70),malzemeler:[mal('Acil aydınlatma armatürü',45),mal('NYM 3x1,5 mm² kablo',600)]}
+  ]};
+}
+
+let db;
+try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!db||!Array.isArray(db.projeler))db=ornekVeri();
+const kaydet=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+let gorunum='ozet',secili=null,filtre={q:'',durum:'',tur:''},katFiltre='';
+
+const ilerleme=p=>p.durum==='Tamamlandı'?100:p.gorevler.length?Math.round(p.gorevler.filter(g=>g.tamam).length/p.gorevler.length*100):0;
+const gecikti=p=>p.termin&&p.termin<bugun()&&!['Tamamlandı','İptal'].includes(p.durum);
+const toplam=p=>p.malzemeler.reduce((s,m)=>s+(+m.miktar||0)*(+m.fiyat||0),0);
+const durumTag=p=>`<span class="tag ${p.durum.split(' ')[0]}">${esc(p.durum)}</span>${gecikti(p)?' <span class="tag late">Gecikti</span>':''}`;
+const bar=v=>`<div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${v}%"></i></div><small>%${v}</small></div>`;
+const opts=(arr,sel,bos)=>(bos!=null?`<option value="">${bos}</option>`:'')+arr.map(x=>`<option${x===sel?' selected':''}>${esc(x)}</option>`).join('');
+
+function projeTablo(list){
+  if(!list.length)return'<p class="empty">Kayıt yok. “Yeni proje” ile başlayın.</p>';
+  return`<table class="stack"><thead><tr><th>Proje</th><th>Tür</th><th>Durum</th><th>Termin</th><th>İlerleme</th><th class="n">Keşif tutarı</th></tr></thead><tbody>${list.map(p=>`<tr class="click" data-p="${esc(p.id)}"><td><b>${esc(p.ad)}</b><br><small style="color:var(--mute)">${esc(p.yer)}</small></td><td>${esc(p.tur)}</td><td>${durumTag(p)}</td><td class="${gecikti(p)?'late-t':''}" style="white-space:nowrap">${tarih(p.termin)}</td><td>${bar(ilerleme(p))}</td><td class="n">${tl(toplam(p))}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function ozet(){
+  const P=db.projeler,aktif=P.filter(p=>!['Tamamlandı','İptal'].includes(p.durum));
+  const gec=P.filter(gecikti),tam=P.filter(p=>p.durum==='Tamamlandı');
+  const bugunS=bugun(),yak=[];
+  P.forEach(p=>{if(['Tamamlandı','İptal'].includes(p.durum))return;p.gorevler.forEach(g=>{if(!g.tamam&&g.termin)yak.push({p,g})})});
+  yak.sort((a,b)=>a.g.termin.localeCompare(b.g.termin));
+  const turSay=TURLER.map(t=>[t,P.filter(p=>p.tur===t).length]).filter(x=>x[1]);
+  const mx=Math.max(1,...turSay.map(x=>x[1]));
+  return`<h1>${gec.length?`${gec.length} proje termini geçti`:aktif.length?`${aktif.length} proje sürüyor, gecikme yok`:'Proje takip özeti'}</h1>
+  <p class="sub">Bugün ${tarih(bugunS)} · toplam ${P.length} proje</p>
+  <div class="kpis">
+   <div class="kpi"><span>Aktif proje</span><strong>${aktif.length}</strong></div>
+   <div class="kpi red"><span>Geciken</span><strong>${gec.length}</strong></div>
+   <div class="kpi"><span>Tamamlanan</span><strong>${tam.length}</strong></div>
+   <div class="kpi"><span>Aktif keşif tutarı</span><strong>${tl(aktif.reduce((s,p)=>s+toplam(p),0))}</strong></div>
+  </div>
+  <div class="panel"><h2>Aktif projeler</h2>${projeTablo(aktif.sort((a,b)=>(a.termin||'9').localeCompare(b.termin||'9')))}</div>
+  <div class="grid2">
+   <div class="panel"><h2>Sıradaki iş adımları</h2>${yak.length?`<table class="stack"><thead><tr><th>İş adımı</th><th>Proje</th><th>Termin</th></tr></thead><tbody>${yak.slice(0,8).map(({p,g})=>`<tr class="click" data-p="${esc(p.id)}"><td>${esc(g.ad)}</td><td>${esc(p.ad)}</td><td class="${g.termin<bugunS?'late-t':''}" style="white-space:nowrap">${tarih(g.termin)}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Bekleyen iş adımı yok.</p>'}</div>
+   <div class="panel"><h2>Türe göre projeler</h2>${turSay.length?turSay.map(([t,n])=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between"><span>${esc(t)}</span><b>${n}</b></div><div class="bar"><i style="width:${n/mx*100}%"></i></div></div>`).join(''):'<p class="empty">Henüz proje yok.</p>'}</div>
+  </div>`;
+}
+
+function projeler(){
+  const q=filtre.q.toLocaleLowerCase('tr');
+  const list=db.projeler.filter(p=>(!q||(p.ad+' '+p.yer).toLocaleLowerCase('tr').includes(q))&&(!filtre.durum||p.durum===filtre.durum||(filtre.durum==='Gecikti'&&gecikti(p)))&&(!filtre.tur||p.tur===filtre.tur));
+  return`<h1>Projeler</h1><p class="sub">${list.length} / ${db.projeler.length} proje gösteriliyor</p>
+  <div class="row"><input class="grow" id="fq" placeholder="Proje adı veya yer ara…" value="${esc(filtre.q)}">
+   <select id="fd" style="width:auto">${opts([...DURUMLAR,'Gecikti'],filtre.durum,'Tüm durumlar')}</select>
+   <select id="ft" style="width:auto">${opts(TURLER,filtre.tur,'Tüm türler')}</select>
+   <button class="b r" data-a="yeni">+ Yeni proje</button></div>
+  <div class="panel">${projeTablo(list)}</div>`;
+}
+
+function detay(){
+  const p=db.projeler.find(x=>x.id===secili);
+  if(!p){gorunum='projeler';return projeler()}
+  const kategoriler=[...new Set(db.katalog.map(k=>k.kategori))];
+  const t=toplam(p);
+  return`<div class="row"><button class="b s" data-a="geri">← Projeler</button><span class="grow"></span><button class="b s" data-a="duzenle">Düzenle</button><button class="b s" data-a="sil">Sil</button></div>
+  <h1>${esc(p.ad)}</h1><p class="sub">${durumTag(p)} &nbsp;${esc(p.tur)}${p.yer?' · '+esc(p.yer):''}</p>
+  <div class="panel"><dl class="meta"><div><dt>Durum</dt><dd><select id="dDurum">${opts(DURUMLAR,p.durum)}</select></dd></div><div><dt>Başlangıç</dt><dd>${tarih(p.baslangic)}</dd></div><div><dt>Termin</dt><dd class="${gecikti(p)?'late-t':''}">${tarih(p.termin)}</dd></div><div><dt>İlerleme</dt><dd>${bar(ilerleme(p))}</dd></div><div><dt>Keşif tutarı</dt><dd><b>${tl(t)}</b></dd></div></dl>${p.aciklama?`<p style="margin:14px 0 0">${esc(p.aciklama)}</p>`:''}</div>
+  <div class="panel"><h2>İş adımları <small style="color:var(--mute);font-weight:400">${p.gorevler.filter(g=>g.tamam).length}/${p.gorevler.length} tamam</small></h2>
+   ${p.gorevler.length?`<table><tbody>${p.gorevler.map((g,i)=>`<tr class="${g.tamam?'done':''}"><td style="width:36px"><input type="checkbox" class="chk" data-g="${i}" ${g.tamam?'checked':''} aria-label="Tamamlandı"></td><td class="t">${esc(g.ad)}</td><td style="width:170px"><input type="date" data-gt="${i}" value="${esc(g.termin)}" aria-label="Termin" class="${!g.tamam&&g.termin&&g.termin<bugun()?'late-t':''}"></td><td style="width:50px"><button class="x" data-gs="${i}" aria-label="Sil">×</button></td></tr>`).join('')}</tbody></table>`:`<p class="empty">İş adımı yok. ${SABLON[p.tur]?`<button class="b s" data-a="sablon">“${esc(p.tur)}” şablonunu ekle</button>`:''}</p>`}
+   <form class="row" id="gForm" style="margin:14px 0 0"><input class="grow" id="gAd" placeholder="Yeni iş adımı" required><input type="date" id="gTer" style="width:auto"><button class="b">Ekle</button></form></div>
+  <div class="panel"><h2>Malzeme keşfi</h2>
+   <form class="row" id="mForm"><select id="mKat" style="width:auto"><option value="">Tüm kategoriler</option>${kategoriler.map(k=>`<option>${esc(k)}</option>`).join('')}</select><select id="mSec" class="grow" style="flex:1 1 240px"></select><input type="number" id="mMik" min="0" step="any" placeholder="Miktar" style="width:110px" required><button class="b">Ekle</button><button type="button" class="b s" data-a="ozel">Katalog dışı</button></form>
+   ${p.malzemeler.length?`<div class="scroll"><table class="stack"><thead><tr><th>Malzeme</th><th class="n">Miktar</th><th>Birim</th><th class="n">Birim fiyat (₺)</th><th class="n">Tutar</th><th></th></tr></thead><tbody>${p.malzemeler.map((m,i)=>`<tr><td>${esc(m.ad)}</td><td class="n"><input class="q" type="number" min="0" step="any" data-mq="${i}" value="${esc(m.miktar)}" aria-label="Miktar"></td><td>${esc(m.birim)}</td><td class="n"><input class="p" type="number" min="0" step="any" data-mp="${i}" value="${esc(m.fiyat)}" aria-label="Birim fiyat"></td><td class="n"><b>${tl(m.miktar*m.fiyat)}</b></td><td><button class="x" data-ms="${i}" aria-label="Sil">×</button></td></tr>`).join('')}</tbody></table></div>
+   <div class="tot"><span>Toplam (KDV hariç)</span><strong>${tl(t)}</strong></div>`:'<p class="empty">Bu projeye henüz malzeme eklenmedi.</p>'}</div>`;
+}
+
+function katalog(){
+  const q=katFiltre.toLocaleLowerCase('tr');
+  const list=db.katalog.filter(k=>!q||(k.ad+' '+k.kategori).toLocaleLowerCase('tr').includes(q)).sort((a,b)=>a.kategori.localeCompare(b.kategori,'tr')||a.ad.localeCompare(b.ad,'tr'));
+  return`<h1>Malzeme kataloğu</h1><p class="sub">${db.katalog.length} malzeme. Fiyatlar örnektir, güncel fiyatlarınızla değiştirin. Değişiklik, projelere yeni eklenen kalemlere yansır.</p>
+  <div class="row"><input class="grow" id="kq" placeholder="Malzeme ara…" value="${esc(katFiltre)}"><button class="b r" data-a="kyeni">+ Yeni malzeme</button></div>
+  <div class="panel">${list.length?`<table class="stack"><thead><tr><th>Kategori</th><th>Malzeme</th><th>Birim</th><th class="n">Birim fiyat (₺)</th><th></th></tr></thead><tbody>${list.map(k=>`<tr><td>${esc(k.kategori)}</td><td>${esc(k.ad)}</td><td>${esc(k.birim)}</td><td class="n"><input class="p" type="number" min="0" step="any" data-kp="${esc(k.id)}" value="${esc(k.fiyat)}" aria-label="Birim fiyat"></td><td style="white-space:nowrap"><button class="x" data-ke="${esc(k.id)}" aria-label="Düzenle">✎</button><button class="x" data-ks="${esc(k.id)}" aria-label="Sil">×</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">Eşleşen malzeme yok.</p>'}</div>
+  <p class="sub" style="font-size:14px">Veriler bu tarayıcıda saklanır. <button class="b s" data-a="sifirla" style="min-height:36px;padding:4px 10px">Örnek verilere dön</button></p>`;
+}
+
+const app=document.getElementById('app'),modal=document.getElementById('modal');
+function ciz(){
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(gorunum==='detay'?'projeler':gorunum)));
+  app.innerHTML=gorunum==='ozet'?ozet():gorunum==='projeler'?projeler():gorunum==='detay'?detay():katalog();
+  if(gorunum==='detay')secenekDoldur();
+}
+function secenekDoldur(){
+  const kat=document.getElementById('mKat').value,s=document.getElementById('mSec');
+  s.innerHTML=db.katalog.filter(k=>!kat||k.kategori===kat).map(k=>`<option value="${esc(k.id)}">${esc(k.ad)} — ${tl(k.fiyat)}/${esc(k.birim)}</option>`).join('');
+}
+const git=(v,id)=>{gorunum=v;if(id)secili=id;try{location.hash=v==='detay'?'':v}catch(e){}ciz();window.scrollTo(0,0)};
+const P=()=>db.projeler.find(x=>x.id===secili);
+const kapat=()=>modal.innerHTML='';
+
+function onay(mesaj,fn){
+  modal.innerHTML=`<div class="mask"><div class="dlg" role="dialog" aria-modal="true"><p style="font-size:18px;margin-top:0">${esc(mesaj)}</p><div class="acts"><button class="b s" data-m="iptal">Vazgeç</button><button class="b r" data-m="ok">Evet, sil</button></div></div></div>`;
+  modal.querySelector('[data-m=ok]').onclick=()=>{kapat();fn()};modal.querySelector('[data-m=iptal]').onclick=kapat;
+}
+function form(baslik,alanlar,fn){
+  modal.innerHTML=`<div class="mask"><form class="dlg" role="dialog" aria-modal="true"><h2>${esc(baslik)}</h2><div class="form">${alanlar.map(a=>`<label class="${a.w?'w':''}">${esc(a.l)}${a.tip==='select'?`<select name="${a.n}">${opts(a.ops,a.v)}</select>`:a.tip==='textarea'?`<textarea name="${a.n}">${esc(a.v)}</textarea>`:a.tip==='check'?`<span style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" class="chk" name="${a.n}" ${a.v?'checked':''}>${esc(a.aciklama)}</span>`:`<input name="${a.n}" type="${a.tip||'text'}" value="${esc(a.v)}" ${a.req?'required':''} ${a.tip==='number'?'min="0" step="any"':''}>`}</label>`).join('')}</div><div class="acts"><button type="button" class="b s" data-m="iptal">Vazgeç</button><button class="b r">Kaydet</button></div></form></div>`;
+  const f=modal.querySelector('form');f.querySelector('input,select')?.focus();
+  modal.querySelector('[data-m=iptal]').onclick=kapat;
+  f.onsubmit=e=>{e.preventDefault();const o={};alanlar.forEach(a=>{const el=f.elements[a.n];o[a.n]=a.tip==='check'?el.checked:a.tip==='number'?+el.value:el.value.trim()});kapat();fn(o)};
+}
+const projeAlanlari=p=>[{n:'ad',l:'Proje adı',v:p.ad,req:1,w:1},{n:'yer',l:'Yer / adres',v:p.yer},{n:'tur',l:'Proje türü',tip:'select',ops:TURLER,v:p.tur},{n:'durum',l:'Durum',tip:'select',ops:DURUMLAR,v:p.durum},{n:'baslangic',l:'Başlangıç',tip:'date',v:p.baslangic},{n:'termin',l:'Termin',tip:'date',v:p.termin},{n:'aciklama',l:'Açıklama',tip:'textarea',v:p.aciklama,w:1}];
+
+document.getElementById('nav').onclick=e=>{const b=e.target.closest('button');if(b)git(b.dataset.v)};
+app.addEventListener('click',e=>{
+  const tr=e.target.closest('tr[data-p]');if(tr&&!e.target.closest('input,button')){git('detay',tr.dataset.p);return}
+  const t=e.target.closest('button');if(!t)return;
+  const a=t.dataset.a,p=P();
+  if(a==='yeni')form('Yeni proje',[...projeAlanlari({ad:'',yer:'',tur:TURLER[0],durum:'Teklif',baslangic:bugun(),termin:'',aciklama:''}),{n:'sablon',l:'İş adımları',tip:'check',v:true,aciklama:'Türe göre hazır iş adımlarını ekle',w:1}],o=>{const s=o.sablon;delete o.sablon;const yeni={id:uid(),...o,gorevler:s?(SABLON[o.tur]||[]).map(ad=>({id:uid(),ad,termin:'',tamam:false})):[],malzemeler:[]};db.projeler.unshift(yeni);kaydet();git('detay',yeni.id)});
+  else if(a==='geri')git('projeler');
+  else if(a==='duzenle')form('Projeyi düzenle',projeAlanlari(p),o=>{Object.assign(p,o);kaydet();ciz()});
+  else if(a==='sil')onay(`“${p.ad}” projesi silinsin mi?`,()=>{db.projeler=db.projeler.filter(x=>x!==p);kaydet();git('projeler')});
+  else if(a==='sablon'){p.gorevler=(SABLON[p.tur]||[]).map(ad=>({id:uid(),ad,termin:'',tamam:false}));kaydet();ciz()}
+  else if(a==='ozel')form('Katalog dışı malzeme',[{n:'ad',l:'Malzeme adı',v:'',req:1,w:1},{n:'birim',l:'Birim',v:'adet'},{n:'miktar',l:'Miktar',tip:'number',v:1},{n:'fiyat',l:'Birim fiyat (₺)',tip:'number',v:0}],o=>{p.malzemeler.push({id:uid(),katalogId:null,...o});kaydet();ciz()});
+  else if(a==='kyeni')form('Yeni malzeme',[{n:'kategori',l:'Kategori',v:'',req:1},{n:'ad',l:'Malzeme adı',v:'',req:1},{n:'birim',l:'Birim',v:'adet'},{n:'fiyat',l:'Birim fiyat (₺)',tip:'number',v:0}],o=>{db.katalog.push({id:uid(),...o});kaydet();ciz()});
+  else if(a==='sifirla')onay('Tüm projeler ve katalog silinip örnek verilere dönülsün mü?',()=>{db=ornekVeri();kaydet();git('ozet')});
+  else if(t.dataset.gs!=null){p.gorevler.splice(+t.dataset.gs,1);kaydet();ciz()}
+  else if(t.dataset.ms!=null){p.malzemeler.splice(+t.dataset.ms,1);kaydet();ciz()}
+  else if(t.dataset.ks){const k=db.katalog.find(x=>x.id===t.dataset.ks);onay(`“${k.ad}” katalogdan silinsin mi?`,()=>{db.katalog=db.katalog.filter(x=>x!==k);kaydet();ciz()})}
+  else if(t.dataset.ke){const k=db.katalog.find(x=>x.id===t.dataset.ke);form('Malzemeyi düzenle',[{n:'kategori',l:'Kategori',v:k.kategori,req:1},{n:'ad',l:'Malzeme adı',v:k.ad,req:1},{n:'birim',l:'Birim',v:k.birim},{n:'fiyat',l:'Birim fiyat (₺)',tip:'number',v:k.fiyat}],o=>{Object.assign(k,o);kaydet();ciz()})}
+});
+app.addEventListener('change',e=>{
+  const t=e.target,p=P(),d=t.dataset;
+  if(t.id==='fd'){filtre.durum=t.value;ciz()}else if(t.id==='ft'){filtre.tur=t.value;ciz()}
+  else if(t.id==='mKat')secenekDoldur();
+  else if(t.id==='dDurum'){p.durum=t.value;kaydet();ciz()}
+  else if(d.g!=null){p.gorevler[+d.g].tamam=t.checked;if(t.checked&&['Teklif','Planlandı'].includes(p.durum))p.durum='Devam Ediyor';kaydet();ciz()}
+  else if(d.gt!=null){p.gorevler[+d.gt].termin=t.value;kaydet();ciz()}
+  else if(d.mq!=null){p.malzemeler[+d.mq].miktar=Math.max(0,+t.value||0);kaydet();ciz()}
+  else if(d.mp!=null){p.malzemeler[+d.mp].fiyat=Math.max(0,+t.value||0);kaydet();ciz()}
+  else if(d.kp){db.katalog.find(x=>x.id===d.kp).fiyat=Math.max(0,+t.value||0);kaydet()}
+});
+app.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='fq'||t.id==='kq'){if(t.id==='fq')filtre.q=t.value;else katFiltre=t.value;const pos=t.selectionStart;ciz();const n=document.getElementById(t.id);n.focus();n.setSelectionRange(pos,pos)}
+});
+app.addEventListener('submit',e=>{
+  e.preventDefault();const p=P();
+  if(e.target.id==='gForm'){const ad=document.getElementById('gAd').value.trim();if(!ad)return;p.gorevler.push({id:uid(),ad,termin:document.getElementById('gTer').value,tamam:false});kaydet();ciz();document.getElementById('gAd').focus()}
+  if(e.target.id==='mForm'){const k=db.katalog.find(x=>x.id===document.getElementById('mSec').value),m=+document.getElementById('mMik').value;if(!k||!(m>0))return;const var_=p.malzemeler.find(x=>x.katalogId===k.id);if(var_)var_.miktar=+var_.miktar+m;else p.malzemeler.push({id:uid(),katalogId:k.id,ad:k.ad,birim:k.birim,miktar:m,fiyat:k.fiyat});kaydet();ciz()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')kapat()});
+const h=location.hash.slice(1);if(['ozet','projeler','katalog'].includes(h))gorunum=h;
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['ozet','projeler','katalog'].includes(h)&&h!==gorunum){gorunum=h;ciz()}});
+kaydet();ciz();
+}
+</script>
+</body>
+</html>
