@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Namaz Vakitleri</string>
+    <string name="sonraki_vakit">%1$s vaktine kalan</string>
+    <string name="konumumu_bul">Konumumu Bul</string>
+    <string name="sehir_sec">Şehir Seç</string>
+    <string name="vakit_bildirimleri">Vakit girince bildirim gönder</string>
+    <string name="yontem_notu">Vakitler internet olmadan, Diyanet yöntemine yakın şekilde (imsak 18°, yatsı 17°, temkinli) hesaplanır. Resmi takvimle 1-2 dakika fark olabilir.</string>
+
+    <string name="konum_izni_yok">Konum izni verilmedi. Listeden şehir seçebilirsiniz.</string>
+    <string name="konum_kapali">Konum servisleri kapalı. Lütfen açın.</string>
+    <string name="konum_araniyor">Konum aranıyor…</string>
+    <string name="konum_bulunamadi">Konum bulunamadı. Listeden şehir seçebilirsiniz.</string>
+
+    <string name="bildirim_izni_yok">Bildirim izni verilmedi.</string>
+    <string name="bildirim_acildi">Vakit bildirimleri açıldı.</string>
+    <string name="kesin_alarm_baslik">Tam zamanında bildirim</string>
+    <string name="kesin_alarm_mesaj">Bildirimlerin vaktin tam girdiği dakikada gelmesi için \"Alarm ve hatırlatıcılar\" iznini açın. Açmazsanız bildirim birkaç dakika gecikebilir.</string>
+    <string name="ayarlara_git">Ayarlara git</string>
+    <string name="simdi_degil">Şimdi değil</string>
+
+    <string name="kanal_adi">Vakit bildirimleri</string>
+    <string name="kanal_aciklama">Namaz vakti girdiğinde bildirim gösterir.</string>
+    <string name="bildirim_baslik">%1$s vakti</string>
+    <string name="bildirim_metin">%1$s vakti girdi (%2$s).</string>
+    <string name="bildirim_gunes">Güneş doğdu (%1$s). Sabah namazının vakti çıktı.</string>
+
+    <string-array name="hicri_aylar">
+        <item>Muharrem</item>
+        <item>Safer</item>
+        <item>Rebiülevvel</item>
+        <item>Rebiülahir</item>
+        <item>Cemaziyelevvel</item>
+        <item>Cemaziyelahir</item>
+        <item>Recep</item>
+        <item>Şaban</item>
+        <item>Ramazan</item>
+        <item>Şevval</item>
+        <item>Zilkade</item>
+        <item>Zilhicce</item>
+    </string-array>
+</resources>

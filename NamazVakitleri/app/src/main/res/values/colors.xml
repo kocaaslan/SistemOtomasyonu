@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="yesil_koyu">#FF1B4332</color>
+    <color name="yesil">#FF2D6A4F</color>
+    <color name="altin">#FFE9C46A</color>
+    <color name="beyaz">#FFFFFFFF</color>
+    <color name="beyaz_soluk">#CCFFFFFF</color>
+    <color name="satir_zemin">#FFEFF4F1</color>
+</resources>
